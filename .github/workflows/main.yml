@@ -18,54 +18,74 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle 8.9
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Create Gradle project if missing
+        shell: bash
+        run: |
+          if [ ! -f settings.gradle ]; then
+            cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Cborad"
+          include(":app")
+          EOF
+          fi
+
+          if [ ! -f build.gradle ]; then
+            cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+          fi
+
+          if [ ! -f gradle.properties ]; then
+            echo "android.useAndroidX=true" > gradle.properties
+          fi
+
+      - name: Verify Android app files
+        run: |
+          test -f app/build.gradle
+          test -f app/src/main/AndroidManifest.xml
+
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Find Cborad project
-        shell: bash
-        run: |
-          PROJECT_FILE=$(find . -name settings.gradle -not -path './.git/*' -print -quit)
+      - name: Build Cborad
+        run: gradle assembleDebug
 
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: settings.gradle not found!"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-
-          if [ ! -f "$PROJECT_DIR/build.gradle" ]; then
-            echo "ERROR: build.gradle not found!"
-            exit 1
-          fi
-
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Found project: $PROJECT_DIR"
-
-      - name: Build Cborad APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
-
-      - name: Prepare APK
-        run: |
-          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" \
-             "$GITHUB_WORKSPACE/Cborad.apk"
-
-      - name: Upload Cborad APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Cborad-APK
-          path: Cborad.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
           
