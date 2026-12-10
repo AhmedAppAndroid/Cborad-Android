@@ -12,11 +12,11 @@ permissions:
 
 jobs:
   build:
-    name: Build Cborad
+    name: Build Cborad Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout main branch
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: main
@@ -28,19 +28,44 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build Cborad APK
-        run: gradle assembleDebug
+      - name: Find Cborad project
+        shell: bash
+        run: |
+          PROJECT_FILE=$(find . -name settings.gradle -not -path './.git/*' -print -quit)
 
-      - name: Upload APK
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: settings.gradle not found!"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+
+          if [ ! -f "$PROJECT_DIR/build.gradle" ]; then
+            echo "ERROR: build.gradle not found!"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Found project: $PROJECT_DIR"
+
+      - name: Build Cborad APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Prepare APK
+        run: |
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" \
+             "$GITHUB_WORKSPACE/Cborad.apk"
+
+      - name: Upload Cborad APK
         uses: actions/upload-artifact@v4
         with:
           name: Cborad-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: Cborad.apk
           if-no-files-found: error
           retention-days: 14
           
