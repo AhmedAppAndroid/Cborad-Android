@@ -1,5 +1,5 @@
 
-name: Build Cborad APK
+name: Cborad 3.0 - CatBorad
 
 on:
   workflow_dispatch:
@@ -11,23 +11,23 @@ permissions:
 
 jobs:
   build:
-    name: Build Cborad Keyboard
+    name: Build Cborad 3.0
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install SDK
+      - name: Accept SDK licenses
         run: |
           yes | sdkmanager --licenses || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
@@ -80,8 +80,8 @@ jobs:
                   applicationId 'com.ahmed.cborad'
                   minSdk 26
                   targetSdk 35
-                  versionCode 2
-                  versionName '2.0'
+                  versionCode 3
+                  versionName '3.0'
               }
           }
           EOF
@@ -127,6 +127,10 @@ jobs:
                   android:label="English"
                   android:imeSubtypeLocale="en_US"
                   android:imeSubtypeMode="keyboard"/>
+              <subtype
+                  android:label="Arabic"
+                  android:imeSubtypeLocale="ar"
+                  android:imeSubtypeMode="keyboard"/>
           </input-method>
           EOF
 
@@ -143,6 +147,7 @@ jobs:
           </resources>
           EOF
 
+          # Friendly cat icon
           cat > app/src/main/res/drawable/cborad_icon.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp"
@@ -150,29 +155,30 @@ jobs:
               android:viewportWidth="108"
               android:viewportHeight="108">
 
-              <path android:fillColor="#211544"
+              <path android:fillColor="#7565C9"
                   android:pathData="M0,0h108v108h-108z"/>
 
-              <path android:fillColor="#A78BFA"
-                  android:pathData="M15,38 L19,12 L42,27 Q54,22 66,27 L89,12 L93,38 Q101,50 94,72 Q84,98 54,98 Q24,98 14,72 Q7,51 15,38Z"/>
+              <path android:fillColor="#DCCFFF"
+                  android:pathData="M13,40 L18,13 L43,29 Q54,24 65,29 L90,13 L95,40 Q101,53 93,75 Q82,99 54,99 Q26,99 15,75 Q7,54 13,40Z"/>
 
               <path android:fillColor="#FFFFFF"
-                  android:pathData="M24,55 Q34,43 44,55 Q44,67 34,67 Q24,67 24,55Z"/>
+                  android:pathData="M25,53 Q34,43 44,53 Q44,65 34,65 Q25,65 25,53Z"/>
 
               <path android:fillColor="#FFFFFF"
-                  android:pathData="M64,55 Q74,43 84,55 Q84,67 74,67 Q64,67 64,55Z"/>
+                  android:pathData="M64,53 Q74,43 83,53 Q83,65 74,65 Q64,65 64,53Z"/>
 
-              <path android:fillColor="#211544"
-                  android:pathData="M33,53h5v8h-5z M73,53h5v8h-5z"/>
+              <path android:fillColor="#493A83"
+                  android:pathData="M33,52h5v9h-5z M72,52h5v9h-5z"/>
 
-              <path android:fillColor="#FFB4D5"
+              <path android:fillColor="#E99BBE"
                   android:pathData="M49,70 Q54,65 59,70 L54,76Z"/>
 
-              <path android:fillColor="#FFFFFF"
-                  android:pathData="M36,80 Q54,89 72,80 Q64,96 54,96 Q44,96 36,80Z"/>
+              <path android:fillColor="#7565C9"
+                  android:pathData="M42,80 Q54,88 66,80 Q62,91 54,91 Q46,91 42,80Z"/>
           </vector>
           EOF
 
+          # Main app screen
           cat > app/src/main/java/com/ahmed/cborad/MainActivity.java <<'EOF'
           package com.ahmed.cborad;
 
@@ -186,60 +192,67 @@ jobs:
           import android.widget.*;
 
           public class MainActivity extends Activity {
-
               @Override
-              public void onCreate(Bundle state) {
-                  super.onCreate(state);
+              public void onCreate(Bundle b) {
+                  super.onCreate(b);
 
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(1);
                   root.setGravity(Gravity.CENTER);
-                  root.setPadding(24, 30, 24, 30);
+                  root.setPadding(24,30,24,30);
                   root.setBackgroundColor(0xFF17102E);
 
                   TextView title = new TextView(this);
                   title.setText("🐱 Cborad");
-                  title.setTextSize(36);
+                  title.setTextSize(38);
                   title.setTextColor(-1);
                   title.setGravity(Gravity.CENTER);
                   root.addView(title);
 
-                  TextView desc = new TextView(this);
-                  desc.setText("CATBORAD • LIQUID GLASS");
-                  desc.setTextColor(0xFFD8CCFF);
-                  desc.setGravity(Gravity.CENTER);
-                  desc.setPadding(0, 12, 0, 30);
-                  root.addView(desc);
+                  TextView sub = new TextView(this);
+                  sub.setText("CATBORAD 3.0 • LIQUID GLASS");
+                  sub.setTextColor(0xFFDCCFFF);
+                  sub.setGravity(Gravity.CENTER);
+                  sub.setPadding(0,12,0,25);
+                  root.addView(sub);
+
+                  TextView preview = new TextView(this);
+                  preview.setText(
+                      "Q   W   E   R   T   Y   U   I   O   P\n\n"+
+                      " A   S   D   F   G   H   J   K   L\n\n"+
+                      " ⇧   Z   X   C   V   B   N   M   ⌫\n\n"+
+                      "?123      ☺       English       ↵"
+                  );
+                  preview.setTextColor(-1);
+                  preview.setTextSize(17);
+                  preview.setGravity(Gravity.CENTER);
+                  preview.setPadding(12,30,12,30);
+                  preview.setBackgroundColor(0xAA6556A9);
+                  root.addView(preview);
 
                   Button enable = new Button(this);
-                  enable.setText("1. Enable Cborad");
+                  enable.setText("Enable Cborad");
                   enable.setAllCaps(false);
                   root.addView(enable);
-
                   enable.setOnClickListener(v ->
                       startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                   );
 
-                  Button choose = new Button(this);
-                  choose.setText("2. Choose Cborad Keyboard");
-                  choose.setAllCaps(false);
-                  root.addView(choose);
-
-                  choose.setOnClickListener(v -> {
+                  Button select = new Button(this);
+                  select.setText("Select Cborad Keyboard");
+                  select.setAllCaps(false);
+                  root.addView(select);
+                  select.setOnClickListener(v -> {
                       InputMethodManager imm =
                           (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
                       imm.showInputMethodPicker();
                   });
 
                   TextView info = new TextView(this);
-                  info.setText(
-                      "Real Android keyboard\n\n" +
-                      "QWERTY • Space • Enter • Backspace\n\n" +
-                      "Your keyboard. Your style. Your cat. 🐾"
-                  );
+                  info.setText("Type with Cborad in any app.\nCute keys. Glass design. 🐾");
                   info.setTextColor(-1);
                   info.setGravity(Gravity.CENTER);
-                  info.setPadding(0, 30, 0, 0);
+                  info.setPadding(0,25,0,0);
                   root.addView(info);
 
                   setContentView(root);
@@ -247,151 +260,243 @@ jobs:
           }
           EOF
 
+          # Real Android input method
           cat > app/src/main/java/com/ahmed/cborad/CboradIME.java <<'EOF'
           package com.ahmed.cborad;
 
           import android.inputmethodservice.InputMethodService;
           import android.graphics.Color;
-          import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
+          import android.graphics.Typeface;
+          import android.os.Build;
           import android.view.Gravity;
           import android.view.View;
+          import android.view.WindowManager;
           import android.view.inputmethod.InputConnection;
+          import android.view.inputmethod.EditorInfo;
           import android.widget.Button;
           import android.widget.LinearLayout;
 
           public class CboradIME extends InputMethodService {
 
-              boolean shift = false;
+              boolean shifted = false;
+              boolean symbols = false;
+              boolean arabic = false;
 
-              GradientDrawable keyBackground() {
+              int glass = 0xB92C2850;
+              int keyColor = 0xB96C60A8;
+
+              GradientDrawable shape(int color, int radius) {
                   GradientDrawable d = new GradientDrawable(
                       GradientDrawable.Orientation.TL_BR,
-                      new int[]{0xEE7667C8, 0xDD287DA5}
+                      new int[]{color, 0xA92B7298}
                   );
-                  d.setCornerRadius(15);
+                  d.setCornerRadius(radius);
                   d.setStroke(1, 0x99FFFFFF);
                   return d;
+              }
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+
+                  if (Build.VERSION.SDK_INT >= 31) {
+                      try {
+                          getWindow().getWindow().addFlags(
+                              WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                          );
+                          getWindow().getWindow().setBackgroundBlurRadius(45);
+                          getWindow().getWindow().setDimAmount(0.12f);
+                      } catch (Exception ignored) {}
+                  }
               }
 
               @Override
               public View onCreateInputView() {
                   LinearLayout board = new LinearLayout(this);
                   board.setOrientation(LinearLayout.VERTICAL);
-                  board.setPadding(4, 8, 4, 8);
-                  board.setBackgroundColor(0xFF21183F);
+                  board.setPadding(5,8,5,8);
+                  board.setBackground(shape(glass,25));
 
-                  String[] rows = {
-                      "qwertyuiop",
-                      "asdfghjkl",
-                      "⇧zxcvbnm⌫"
-                  };
+                  addToolbar(board);
 
-                  for (String row : rows) {
-                      LinearLayout line = new LinearLayout(this);
-                      line.setGravity(Gravity.CENTER);
+                  String[] rows;
 
-                      for (int i = 0; i < row.length(); i++) {
-                          String key = String.valueOf(row.charAt(i));
-                          addKey(line, key, 1);
-                      }
-
-                      board.addView(line);
+                  if (symbols) {
+                      rows = new String[]{
+                          "1234567890",
+                          "@#$%&*-+()",
+                          "!?/:;\"'⌫"
+                      };
+                  } else if (arabic) {
+                      rows = new String[]{
+                          "ضصثقفغعهخح",
+                          "شسيبلاتنم",
+                          "ئءؤرلاىةوز"
+                      };
+                  } else {
+                      rows = new String[]{
+                          "qwertyuiop",
+                          "asdfghjkl",
+                          "zxcvbnm"
+                      };
                   }
 
-                  LinearLayout bottom = new LinearLayout(this);
-                  bottom.setGravity(Gravity.CENTER);
+                  if (!arabic && !symbols) {
+                      addKeyRow(board, "⇧", rows[2], "⌫");
+                  } else {
+                      for (String row : rows) addKeyRow(board, "", row, "");
+                  }
 
-                  addKey(bottom, "☺", 1);
-                  addKey(bottom, ",", 1);
-                  addKey(bottom, "English", 3);
-                  addKey(bottom, ".", 1);
-                  addKey(bottom, "↵", 1);
-
-                  board.addView(bottom);
+                  addBottomRow(board);
                   return board;
               }
 
-              void addKey(LinearLayout row, String key, int weight) {
-                  Button button = new Button(this);
-                  button.setText(key);
-                  button.setTextColor(Color.WHITE);
-                  button.setTextSize(key.length() > 1 ? 12 : 18);
-                  button.setTypeface(null, Typeface.BOLD);
-                  button.setAllCaps(false);
-                  button.setMinWidth(0);
-                  button.setMinimumWidth(0);
-                  button.setPadding(0, 0, 0, 0);
-                  button.setBackground(keyBackground());
+              void addToolbar(LinearLayout board) {
+                  LinearLayout row = new LinearLayout(this);
+                  row.setGravity(Gravity.CENTER);
+
+                  addKey(row,"🐱",1,0xA9443B69);
+                  addKey(row,"GIF",1,0xA9443B69);
+                  addKey(row,"⚙",1,0xA9443B69);
+                  addKey(row,"⋯",1,0xA9443B69);
+
+                  board.addView(row);
+              }
+
+              void addKeyRow(LinearLayout board, String left,
+                             String letters, String right) {
+                  LinearLayout row = new LinearLayout(this);
+                  row.setGravity(Gravity.CENTER);
+
+                  if (!left.isEmpty()) addKey(row,left,13,0xCC514A91);
+
+                  for (int i=0; i<letters.length(); i++) {
+                      addKey(row,String.valueOf(letters.charAt(i)),10,keyColor);
+                  }
+
+                  if (!right.isEmpty()) addKey(row,right,13,0xCC514A91);
+                  board.addView(row);
+              }
+
+              void addBottomRow(LinearLayout board) {
+                  LinearLayout row = new LinearLayout(this);
+                  row.setGravity(Gravity.CENTER);
+
+                  addKey(row,"?123",15,0xCC514A91);
+                  addKey(row,",",8,keyColor);
+                  addKey(row,arabic ? "العربية" : "English",45,keyColor);
+                  addKey(row,".",8,keyColor);
+                  addKey(row,"↵",15,0xCC514A91);
+
+                  board.addView(row);
+              }
+
+              void addKey(LinearLayout row, String label,
+                          int weight, int color) {
+                  Button b = new Button(this);
+                  b.setText(label);
+                  b.setTextColor(Color.WHITE);
+                  b.setTextSize(label.length()>1 ? 12 : 17);
+                  b.setTypeface(null,Typeface.BOLD);
+                  b.setAllCaps(false);
+                  b.setMinWidth(0);
+                  b.setMinimumWidth(0);
+                  b.setPadding(0,0,0,0);
+                  b.setBackground(shape(color,15));
 
                   LinearLayout.LayoutParams lp =
-                      new LinearLayout.LayoutParams(0, 50, weight);
-                  lp.setMargins(2, 3, 2, 3);
-                  row.addView(button, lp);
+                      new LinearLayout.LayoutParams(0,49,weight);
+                  lp.setMargins(2,3,2,3);
+                  row.addView(b,lp);
 
-                  button.setOnClickListener(v -> press(key));
+                  b.setOnClickListener(v -> press(label));
               }
 
               void press(String key) {
                   InputConnection ic = getCurrentInputConnection();
                   if (ic == null) return;
 
-                  switch (key) {
+                  switch(key) {
                       case "⌫":
-                          ic.deleteSurroundingText(1, 0);
-                          break;
-
-                      case "↵":
-                          ic.commitText("\\n", 1);
-                          break;
-
-                      case "English":
-                          break;
-
-                      case "☺":
-                          ic.commitText("😊", 1);
+                          ic.deleteSurroundingText(1,0);
                           break;
 
                       case "⇧":
-                          shift = !shift;
+                          shifted = !shifted;
+                          setInputView(onCreateInputView());
+                          break;
+
+                      case "?123":
+                          symbols = !symbols;
+                          setInputView(onCreateInputView());
+                          break;
+
+                      case "English":
+                      case "العربية":
+                          arabic = !arabic;
+                          symbols = false;
+                          setInputView(onCreateInputView());
+                          break;
+
+                      case "↵":
+                          EditorInfo info = getCurrentInputEditorInfo();
+                          if (info != null && info.actionId != 0) {
+                              ic.performEditorAction(info.actionId);
+                          } else if (info != null &&
+                              (info.imeOptions & EditorInfo.IME_MASK_ACTION)
+                              != EditorInfo.IME_ACTION_NONE) {
+                              ic.performEditorAction(
+                                  info.imeOptions & EditorInfo.IME_MASK_ACTION
+                              );
+                          } else {
+                              ic.commitText("\\n",1);
+                          }
+                          break;
+
+                      case "🐱":
+                          ic.commitText("🐱",1);
                           break;
 
                       case ",":
                       case ".":
-                          ic.commitText(key, 1);
+                          ic.commitText(key,1);
+                          break;
+
+                      case "⚙":
+                      case "GIF":
+                      case "⋯":
                           break;
 
                       default:
-                          String value = shift ?
+                          String value = shifted ?
                               key.toUpperCase() : key.toLowerCase();
-                          ic.commitText(value, 1);
-                          shift = false;
+                          ic.commitText(value,1);
+                          shifted = false;
                   }
               }
 
               @Override
-              public void onStartInputView(
-                  android.view.inputmethod.EditorInfo info,
-                  boolean restarting
-              ) {
-                  super.onStartInputView(info, restarting);
-                  shift = false;
+              public void onStartInputView(EditorInfo info, boolean restarting) {
+                  super.onStartInputView(info,restarting);
+                  shifted = info != null &&
+                      (info.inputType & 0x1000) != 0;
               }
           }
           EOF
 
-      - name: Build Cborad APK
+      - name: Build APK
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Compile APK
+      - name: Compile Cborad
         run: gradle assembleDebug
 
-      - name: Upload Cborad APK
+      - name: Upload Cborad 3.0
         uses: actions/upload-artifact@v4
         with:
-          name: Cborad-APK
+          name: Cborad-3.0-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
