@@ -1,24 +1,22 @@
-name: Build Cborad APK
+name: Cborad APK Builder
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build Cborad Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,19 +24,168 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-          packages: ''
 
-      - name: Accept all SDK licenses
-        shell: bash
+      - name: Accept licenses and install SDK
         run: |
           yes | sdkmanager --licenses || true
-
-      - name: Install Android SDK packages
-        run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Create Cborad Android Project
+        shell: bash
+        run: |
+          mkdir -p app/src/main/java/com/ahmed/cborad
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/xml
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = 'Cborad'
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          echo "android.useAndroidX=true" > gradle.properties
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.ahmed.cborad'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.ahmed.cborad'
+                  minSdk 26
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:colorAccent">#A78BFA</item>
+                  <item name="android:statusBarColor">#17102E</item>
+                  <item name="android:navigationBarColor">#17102E</item>
+                  <item name="android:windowLightStatusBar">false</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@style/AppTheme"
+                  android:label="Cborad"
+                  android:allowBackup="false">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/ahmed/cborad/MainActivity.java <<'EOF'
+          package com.ahmed.cborad;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.graphics.Color;
+          import android.graphics.drawable.GradientDrawable;
+          import android.view.Gravity;
+          import android.widget.*;
+
+          public class MainActivity extends Activity {
+
+              @Override
+              public void onCreate(Bundle state) {
+                  super.onCreate(state);
+
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(1);
+                  root.setGravity(Gravity.CENTER);
+                  root.setPadding(24, 30, 24, 30);
+                  root.setBackgroundColor(0xFF17102E);
+
+                  TextView title = new TextView(this);
+                  title.setText("🐱 Cborad");
+                  title.setTextSize(34);
+                  title.setTextColor(Color.WHITE);
+                  title.setGravity(Gravity.CENTER);
+                  root.addView(title);
+
+                  TextView subtitle = new TextView(this);
+                  subtitle.setText("CATBORAD • LIQUID GLASS");
+                  subtitle.setTextColor(0xFFD8CCFF);
+                  subtitle.setGravity(Gravity.CENTER);
+                  subtitle.setPadding(0, 12, 0, 30);
+                  root.addView(subtitle);
+
+                  TextView preview = new TextView(this);
+                  preview.setText(
+                      "Q  W  E  R  T  Y  U  I  O  P\n\n" +
+                      " A  S  D  F  G  H  J  K  L\n\n" +
+                      " Z  X  C  V  B  N  M\n\n" +
+                      "☺       English       ⏎"
+                  );
+                  preview.setTextSize(19);
+                  preview.setTextColor(Color.WHITE);
+                  preview.setGravity(Gravity.CENTER);
+                  preview.setPadding(15, 30, 15, 30);
+
+                  GradientDrawable glass = new GradientDrawable(
+                      GradientDrawable.Orientation.TL_BR,
+                      new int[]{0xCC7667C8, 0xCC287DA5}
+                  );
+                  glass.setCornerRadius(35);
+                  glass.setStroke(2, 0x88FFFFFF);
+                  preview.setBackground(glass);
+                  root.addView(preview);
+
+                  Button settings = new Button(this);
+                  settings.setText("⚙ Cborad Settings");
+                  settings.setAllCaps(false);
+                  root.addView(settings);
+
+                  TextView info = new TextView(this);
+                  info.setText("Your keyboard. Your style. Your cat. 🐾");
+                  info.setTextColor(Color.WHITE);
+                  info.setGravity(Gravity.CENTER);
+                  info.setPadding(0, 25, 0, 0);
+                  root.addView(info);
+
+                  setContentView(root);
+              }
+          }
+          EOF
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -48,7 +195,7 @@ jobs:
       - name: Build Cborad
         run: gradle assembleDebug
 
-      - name: Upload Cborad APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Cborad-APK
