@@ -1,4 +1,3 @@
-
 name: Build Cborad APK
 
 on:
@@ -19,59 +18,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: ''
 
-      - name: Install Android SDK
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Create Gradle project if missing
+      - name: Accept all SDK licenses
         shell: bash
         run: |
-          if [ ! -f settings.gradle ]; then
-            cat > settings.gradle <<'EOF'
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "Cborad"
-          include(":app")
-          EOF
-          fi
+          yes | sdkmanager --licenses || true
 
-          if [ ! -f build.gradle ]; then
-            cat > build.gradle <<'EOF'
-          plugins {
-              id 'com.android.application' version '8.7.3' apply false
-          }
-          EOF
-          fi
-
-          if [ ! -f gradle.properties ]; then
-            echo "android.useAndroidX=true" > gradle.properties
-          fi
-
-      - name: Verify Android app files
+      - name: Install Android SDK packages
         run: |
-          test -f app/build.gradle
-          test -f app/src/main/AndroidManifest.xml
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -81,7 +48,7 @@ jobs:
       - name: Build Cborad
         run: gradle assembleDebug
 
-      - name: Upload APK
+      - name: Upload Cborad APK
         uses: actions/upload-artifact@v4
         with:
           name: Cborad-APK
